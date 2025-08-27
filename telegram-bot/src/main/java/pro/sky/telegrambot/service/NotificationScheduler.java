@@ -51,6 +51,9 @@ public class NotificationScheduler {
      */
     private void processingNotification(NotificationTask task) {
         try {
+            if (LocalDateTime.now().isBefore(task.getSendTime())){
+                return;
+            }
             logger.info("Уведомление для чата c ID {} и текстом ( {} ) успешно отправлено", task.getChat_id(), task.getMessage());
             notificationService.sendNotification(task.getChat_id(), task.getMessage());
             logger.info("Уведомление c ID {} успешно удалено", task.getId());
