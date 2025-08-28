@@ -47,7 +47,7 @@ public class TelegramBotUpdatesListener implements UpdatesListener {
                         logger.info("{Сообщение неверного формата}");
                         notificationService.saveNotificationMessageInDatabase(textMessage, idChat);
                     }
-                } catch (Exception e) {
+                } catch (RuntimeException e) {
                     logger.error("Ошибка при обработке сообщения");
                     notificationService.sendNotification(idChat, "Произошла ошибка при обработке сообщения");
 

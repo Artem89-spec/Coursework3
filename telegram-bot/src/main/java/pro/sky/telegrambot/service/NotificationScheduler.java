@@ -13,12 +13,10 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-/**
- * Класс, отвечающий за запуск периодической задачи по проверке и отправке запланированных уведомлений.
- */
+
 @Configuration
 @EnableScheduling
-public class NotificationScheduler {
+public class NotificationScheduler implements NotificationSchedulerInterface {
 
     private final NotificationService notificationService;
 
@@ -29,9 +27,7 @@ public class NotificationScheduler {
         this.notificationService = notificationService;
     }
 
-    /**
-     * Метод, запускаемый проверку поиска уведомлений каждую минуту с 0 секунды и отправляет найденные.
-     */
+    @Override
     @Scheduled(cron = "0 * * * * *")
     public void checkAndSendNotifications() {
         LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
@@ -45,11 +41,8 @@ public class NotificationScheduler {
         }
     }
 
-    /**
-     * @param task
-     * Внутренний метод для обработки и отправки одного уведомления.
-     */
-    private void processingNotification(NotificationTask task) {
+    @Override
+    public void processingNotification(NotificationTask task) {
         try {
             if (LocalDateTime.now().isBefore(task.getSendTime())){
                 return;
@@ -58,7 +51,7 @@ public class NotificationScheduler {
             notificationService.sendNotification(task.getChat_id(), task.getMessage());
             logger.info("Уведомление c ID {} успешно удалено", task.getId());
             notificationService.deleteNotification(task.getId());
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             logger.error("Возникла ошибка {} при отправке уведомления {} для чата с ID {}", e, task.getMessage(), task.getChat_id());
         }
     }

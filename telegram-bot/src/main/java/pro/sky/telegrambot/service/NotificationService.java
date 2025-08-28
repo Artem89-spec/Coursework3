@@ -16,11 +16,8 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Сервис для работы с уведомлениями.
- */
 @Service
-public class NotificationService {
+public class NotificationService implements NotificationServiceInterface {
 
     private final NotificationTaskRepository repository;
     private final TelegramBot telegramBot;
@@ -33,13 +30,7 @@ public class NotificationService {
         this.telegramBot = telegramBot;
     }
 
-    /**
-     *
-     * @param messageText
-     * @param chat_id
-     * Проверяет формат входящего сообщения, если формат правильный — сохраняет сообщение в базу и отправляет подтверждение
-     * или если формат неправильный — отправляет пользователю сообщение с подсказкой
-     */
+    @Override
     public void saveNotificationMessageInDatabase(String messageText, Long chat_id) {
         Optional<NotificationTask> taskOptional = parseMessage(messageText);
 
@@ -53,16 +44,8 @@ public class NotificationService {
         );
     }
 
-    /**
-     *
-     * @param text
-     * @return
-     * Определяет шаблон для проверки формата входящего сообщения. Если сообщение соответствует шаблону, из него
-     * парсятся дата, время и текст сообщения, затем дата и время преобразуются в объект LocalDateTime, и все полученные
-     * данные записываются в новый объект NotificationTask для последующей сохранения в базу данных.
-     * Если не соответствует или возникла ошибка, возвращает пустой Optional, сигнализируя о неправильном формате.
-     */
-    private Optional<NotificationTask> parseMessage(String text) {
+    @Override
+    public Optional<NotificationTask> parseMessage(String text) {
         String patternString = "(\\d{2}\\.\\d{2}\\.\\d{4}\\s\\d{2}:\\d{2})(\\s+)(.+)";
         Pattern pattern = Pattern.compile(patternString);
         Matcher matcher = pattern.matcher(text);
@@ -75,7 +58,7 @@ public class NotificationService {
                 DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
                 LocalDateTime sendTime = LocalDateTime.parse(dateString, formatter);
                 return Optional.of(new NotificationTask(null, message, sendTime));
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 logger.error("Ошибка при выделении даты из сообщения {}", text, e);
                 return Optional.empty();
             }
@@ -84,21 +67,17 @@ public class NotificationService {
         return Optional.empty();
     }
 
+    @Override
     public void sendNotification(Long chat_id, String text) {
         telegramBot.execute(new SendMessage(chat_id, text));
     }
 
-    /**
-     * Удаляет уведомление по его ID после отправки.
-     */
+    @Override
     public void deleteNotification(Integer id) {
         repository.deleteById(id);
     }
 
-    /**
-     * Получает все уведомления, запланированные на интервал времени [start, end].
-     * Использует метод репозитория.
-     */
+    @Override
     public List<NotificationTask> getNotificationsTasksBetween(LocalDateTime start, LocalDateTime end) {
         return repository.findAllMessageBySendTimeBetween(start, end);
     }
